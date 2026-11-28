@@ -297,3 +297,6 @@ dialog .buttons { display: flex; justify-content: flex-end; gap: .55rem; margin-
 
 .proof-state:not(.bad)::before { content:"✓"; font-weight:900; }
 .proof-state.bad::before { content:"⚠"; font-weight:900; }
+
+.nav-heading { gap:.72rem; padding-left:.72rem; }
+.amount, .money, .numeric, td.numeric { font-variant-numeric:tabular-nums; }
