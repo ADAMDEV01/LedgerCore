@@ -294,3 +294,6 @@ dialog .buttons { display: flex; justify-content: flex-end; gap: .55rem; margin-
 .proof-state { display:flex; align-items:center; gap:.35rem; color:#147653; }
 .proof-state.bad { color:#b42318; background:#fff1f0; border-radius:6px; padding:.35rem .45rem; }
 @media (max-width:760px) { .nav-heading { padding-left:.55rem; } }
+
+.proof-state:not(.bad)::before { content:"✓"; font-weight:900; }
+.proof-state.bad::before { content:"⚠"; font-weight:900; }

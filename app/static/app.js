@@ -555,7 +555,7 @@ async function refreshProof(force = false) {
       $("#proof-dr").textContent = fmt(tb.total_debit);
       $("#proof-cr").textContent = fmt(tb.total_credit);
       const state_ = $("#proof-state");
-      state_.replaceChildren(document.createTextNode(tb.is_balanced ? "✓ Balanced" : "⚠ OUT OF BALANCE"));
+      state_.replaceChildren(document.createTextNode(tb.is_balanced ? "Balanced" : "OUT OF BALANCE"));
       state_.className = tb.is_balanced ? "proof-state" : "proof-state bad";
       if (!tb.is_balanced) state_.append(h("button", { type: "button", class: "proof-review", text: "Review issue", onclick: () => go("reports") }));
     } catch (_) {
