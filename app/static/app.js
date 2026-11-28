@@ -373,7 +373,7 @@ function buildNav() {
     const items = group.ids.filter((id) => allowed.has(id));
     if (!items.length) return null;
     return h("section", { class: "nav-group", "aria-label": group.label },
-      h("div", { class: "nav-heading", text: group.label }),
+      h("div", { class: "nav-heading" }, h("svg", { viewBox: "0 0 24 24", class: "nav-heading-icon", fill: "none", stroke: "currentColor", "stroke-width": "1.7", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" }, h("path", { d: group.label === "Workspace" ? "M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z" : "M12 3 4 6v5c0 5 3.4 8.2 8 10 4.6-1.8 8-5 8-10V6z" })), h("span", { text: group.label })),
       ...items.map((id) => h("button", {
         type: "button", "data-view": id, "aria-label": allowed.get(id),
         onclick: () => { setMobileNav(false); go(id); },
@@ -555,7 +555,7 @@ async function refreshProof(force = false) {
       $("#proof-dr").textContent = fmt(tb.total_debit);
       $("#proof-cr").textContent = fmt(tb.total_credit);
       const state_ = $("#proof-state");
-      state_.replaceChildren(document.createTextNode(tb.is_balanced ? "Balanced" : "OUT OF BALANCE"));
+      state_.replaceChildren(document.createTextNode(tb.is_balanced ? "✓ Balanced" : "⚠ OUT OF BALANCE"));
       state_.className = tb.is_balanced ? "proof-state" : "proof-state bad";
       if (!tb.is_balanced) state_.append(h("button", { type: "button", class: "proof-review", text: "Review issue", onclick: () => go("reports") }));
     } catch (_) {
@@ -646,7 +646,7 @@ async function renderDashboard() {
   const periodLabel = Number.isNaN(periodDate.getTime()) ? period.period : periodDate.toLocaleDateString("en-US", { month: "short", year: "numeric" });
   const kpi = (label, value, detail, glyph, tone = "") =>
     h("article", { class: `kpi ${tone}` },
-      h("div", { class: "kpi-top" }, h("div", { class: "label", text: label }), h("span", { class: "kpi-icon", "aria-hidden": "true" }, glyph)),
+      h("div", { class: "kpi-top" }, h("div", { class: "label", text: label }), h("span", { class: "kpi-icon", "aria-hidden": "true" }, h("svg", { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" }, h("path", { d: glyph })))),
       h("div", { class: "value tabular-nums", text: value }),
       h("p", { class: "kpi-detail", text: detail }));
   const steps = [
@@ -671,9 +671,9 @@ async function renderDashboard() {
         h("div", { class: "setup-copy" }, h("strong", { text: step.title }), h("p", { class: "muted", text: step.detail }),
           step.complete ? h("span", { class: "step-complete", text: "Completed" }) : canWrite() ? h("button", { type: "button", class: "text-action", text: step.action, onclick: step.onClick }) : h("span", { class: "muted step-restricted", text: "Requires Accountant or CFO access" })))))) : null,
     h("div", { class: "kpis" },
-      kpi("Cash", formatBase(s.cash), "Bank + cash accounts", "¤"),
-      kpi("Receivables", formatBase(s.accounts_receivable), "Unpaid customer balances", "↗"),
-      kpi("Net income", formatBase(s.net_income), "Revenue less expenses", "∑"),
+      kpi("Cash", formatBase(s.cash), "Bank + cash accounts", "M3 10h18v10H3z M5 10V7h14v3 M8 15h3"),
+      kpi("Receivables", formatBase(s.accounts_receivable), "Unpaid customer balances", "M4 19 10 13l4 4 6-9 M14 8h6v6"),
+      kpi("Net income", formatBase(s.net_income), "Revenue less expenses", "M5 5h14 M5 12h14 M5 19h14 M8 5v14"),
       kpi("Overdue invoices", String(s.overdue_invoices), "Invoices past their due date", "!", Number(s.overdue_invoices) > 0 ? "warning" : "")),
     h("div", { class: "panel" },
       h("h3", { text: "Revenue and expenses, last 6 months" }),
