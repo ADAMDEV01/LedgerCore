@@ -4,7 +4,7 @@
    so API data cannot inject markup (the CSP also forbids inline scripts). */
 
 let BASE_CURRENCY = "USD";
-const state = { user: null, view: "dashboard", accounts: [], navigationId: 0, dataVersion: 0 };
+const state = { user: null, view: "dashboard", accounts: [], navigationId: 0, dataVersion: 0, dashboardPeriod: null };
 const viewCache = new Map();
 const readCache = new Map();
 const VIEW_CACHE_TTL_MS = 30_000;
@@ -634,16 +634,29 @@ function barChart(data) {
 }
 
 async function renderDashboard() {
-  const [s, period, accounts, invoices, entries] = await Promise.all([
-    api("/dashboard/summary"),
-    api("/accounting-period"),
+  const period = await api("/accounting-period");
+  const selectedPeriod = state.dashboardPeriod || period.period;
+  const [s, accounts, invoices, entries, periodRecords] = await Promise.all([
+    api(`/dashboard/summary?period=${encodeURIComponent(selectedPeriod)}`),
     api("/accounts?page=1&page_size=1"),
     api("/invoices?page=1&page_size=1"),
     api("/journal-entries?page=1&page_size=1"),
+    isCfo() ? api("/periods").catch(() => []) : Promise.resolve([]),
   ]);
   const formatBase = (value) => `${BASE_CURRENCY} ${fmt(value)}`;
-  const periodDate = new Date(`${period.period}-01T12:00:00`);
-  const periodLabel = Number.isNaN(periodDate.getTime()) ? period.period : periodDate.toLocaleDateString("en-US", { month: "short", year: "numeric" });
+  const periodDate = new Date(`${selectedPeriod}-01T12:00:00`);
+  const periodLabel = Number.isNaN(periodDate.getTime()) ? selectedPeriod : periodDate.toLocaleDateString("en-US", { month: "short", year: "numeric" });
+  const selectedStatus = selectedPeriod === period.period ? period.status : (periodRecords.find((item) => item.period === selectedPeriod)?.status ?? "No close record");
+  const periodSelect = h("select", { class: "small period-select", id: "dashboard-period", "aria-label": "Accounting period" });
+  const [baseYear, baseMonth] = period.period.split("-").map(Number);
+  for (let offset = 0; offset < 12; offset += 1) {
+    const optionDate = new Date(Date.UTC(baseYear, baseMonth - 1 - offset, 1));
+    const value = `${optionDate.getUTCFullYear()}-${String(optionDate.getUTCMonth() + 1).padStart(2, "0")}`;
+    const label = optionDate.toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
+    periodSelect.append(h("option", { value, text: label }));
+  }
+  periodSelect.value = selectedPeriod;
+  periodSelect.addEventListener("change", (event) => { state.dashboardPeriod = event.target.value; swap(renderDashboard()); });
   const kpi = (label, value, detail, glyph, tone = "") =>
     h("article", { class: `kpi ${tone}` },
       h("div", { class: "kpi-top" }, h("div", { class: "label", text: label }), h("span", { class: "kpi-icon", "aria-hidden": "true" }, h("svg", { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" }, h("path", { d: glyph })))),
@@ -659,9 +672,10 @@ async function renderDashboard() {
     h("div", { class: "head dashboard-head" },
       h("div", {}, h("h2", { text: "Dashboard" }),
         h("div", { class: "dashboard-context" },
-          h("span", { class: "context-pill", text: `Period: ${periodLabel} · ${period.status === "OPEN" ? "Open" : "Closed"}` }),
+          h("span", { class: "context-pill", text: `Period: ${periodLabel} · ${selectedStatus === "OPEN" ? "Open" : selectedStatus === "CLOSED" ? "Closed" : selectedStatus}` }),
           h("span", { class: "context-pill", text: `Base currency: ${BASE_CURRENCY}` }))),
       h("div", { class: "actions" },
+        periodSelect,
         canWrite() ? h("button", { type: "button", class: "secondary", text: "New invoice", onclick: () => openView("invoices", () => renderInvoices(1, "", true)) }) : null,
         canWrite() ? h("button", { type: "button", class: "primary", text: "New journal entry", onclick: () => openView("journal", () => renderJournal(1, true)) }) : null)),
     completed < steps.length ? h("section", { class: "panel onboarding", "aria-labelledby": "setup-title" },
@@ -676,7 +690,7 @@ async function renderDashboard() {
       kpi("Net income", formatBase(s.net_income), "Revenue less expenses", "M5 5h14 M5 12h14 M5 19h14 M8 5v14"),
       kpi("Overdue invoices", String(s.overdue_invoices), "Invoices past their due date", "!", Number(s.overdue_invoices) > 0 ? "warning" : "")),
     h("div", { class: "panel" },
-      h("h3", { text: "Revenue and expenses, last 6 months" }),
+      h("h3", { text: `Revenue and expenses, last 6 months ending ${periodLabel}` }),
       barChart(s.monthly),
       h("div", { class: "legend" },
         h("span", {}, h("i", { class: "swatch rev" }), "Revenue"),

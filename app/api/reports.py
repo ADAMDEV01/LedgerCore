@@ -5,6 +5,7 @@ from fastapi import APIRouter, Query
 from fastapi.responses import Response
 
 from app.core import clock
+from app.core.constants import PERIOD_PATTERN
 from app.core.deps import CurrentUser, DbSession
 from app.core.errors import LedgerValidationError
 from app.services import reports as svc
@@ -49,8 +50,9 @@ def balance_sheet(db: DbSession, _: CurrentUser, as_of: Optional[date] = None) -
 
 @router.get("/dashboard/summary")
 def dashboard_summary(
-    db: DbSession, _: CurrentUser, months: int = Query(6, ge=1, le=12)
+    db: DbSession, _: CurrentUser, months: int = Query(6, ge=1, le=12),
+    period: Optional[str] = Query(None, pattern=PERIOD_PATTERN),
 ) -> dict[str, Any]:
-    summary = svc.dashboard_summary(db)
-    summary["monthly"] = svc.monthly_performance(db, months)
+    summary = svc.dashboard_summary(db, period)
+    summary["monthly"] = svc.monthly_performance(db, months, period)
     return summary
