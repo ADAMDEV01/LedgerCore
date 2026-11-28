@@ -279,3 +279,24 @@ dialog .buttons { display: flex; justify-content: flex-end; gap: .55rem; margin-
   .breadcrumb { font-size: .74rem; }
 }
 @media (prefers-reduced-motion: reduce) { .loading-skeleton, .rail { animation: none; transition: none; } }
+
+/* LedgerCore visual consistency */
+.nav-heading { display:flex; align-items:center; gap:.55rem; padding:.25rem .65rem; margin:0 0 .4rem; }
+.nav-heading-icon { width:14px; height:14px; flex:0 0 auto; color:#7d9295; }
+.nav-group { margin:0 0 1.25rem; }
+#nav button { min-height:40px; padding:.58rem .72rem; gap:.72rem; }
+#nav button[aria-current="page"] { color:#0f6259; background:#e5f4f0; box-shadow:inset 3px 0 #2b9b87; font-weight:750; }
+.kpi-icon svg { width:18px; height:18px; display:block; }
+.kpi .value, .proof-row, .proof-state { font-variant-numeric:tabular-nums; }
+.kpi-detail { color:#667b80; }
+.nav-heading { color:#72888b; }
+.chart-empty-state { min-height:250px; border:1px dashed #d7e1df; border-radius:10px; background:linear-gradient(180deg,#fbfdfc,#f7faf9); }
+.proof-state { display:flex; align-items:center; gap:.35rem; color:#147653; }
+.proof-state.bad { color:#b42318; background:#fff1f0; border-radius:6px; padding:.35rem .45rem; }
+@media (max-width:760px) { .nav-heading { padding-left:.55rem; } }
+
+.proof-state:not(.bad)::before { content:"✓"; font-weight:900; }
+.proof-state.bad::before { content:"⚠"; font-weight:900; }
+
+.nav-heading { gap:.72rem; padding-left:.72rem; }
+.amount, .money, .numeric, td.numeric { font-variant-numeric:tabular-nums; }

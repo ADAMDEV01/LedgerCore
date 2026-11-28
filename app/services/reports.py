@@ -1,5 +1,6 @@
 import csv
 import io
+from calendar import monthrange
 from datetime import date
 from decimal import Decimal
 from typing import Any, Optional
@@ -126,9 +127,12 @@ def balance_sheet(db: Session, as_of: Optional[date] = None) -> dict[str, Any]:
     }
 
 
-def _recent_periods(count: int) -> list[str]:
-    today = clock.today()
-    year, month = today.year, today.month
+def _recent_periods(count: int, end_period: Optional[str] = None) -> list[str]:
+    if end_period:
+        year, month = (int(part) for part in end_period.split("-", 1))
+    else:
+        today = clock.today()
+        year, month = today.year, today.month
     periods: list[str] = []
     for _ in range(count):
         periods.append(f"{year:04d}-{month:02d}")
@@ -138,7 +142,7 @@ def _recent_periods(count: int) -> list[str]:
     return periods[::-1]
 
 
-def monthly_performance(db: Session, months: int = 6) -> list[dict[str, str]]:
+def monthly_performance(db: Session, months: int = 6, end_period: Optional[str] = None) -> list[dict[str, str]]:
     stmt = (
         select(
             JournalEntry.accounting_period,
@@ -165,27 +169,50 @@ def monthly_performance(db: Session, months: int = 6) -> list[dict[str, str]]:
             "revenue": fmt(revenue.get(p, ZERO)),
             "expenses": fmt(expenses.get(p, ZERO)),
         }
-        for p in _recent_periods(months)
+        for p in _recent_periods(months, end_period)
     ]
 
 
-def dashboard_summary(db: Session) -> dict[str, Any]:
+def dashboard_summary(db: Session, period: Optional[str] = None) -> dict[str, Any]:
+    date_from = date_to = None
+    if period:
+        year, month = (int(part) for part in period.split("-", 1))
+        date_from = date(year, month, 1)
+        date_to = date(year, month, monthrange(year, month)[1])
+
     by_type = {t.value: ZERO for t in AccountType}
     by_code: dict[str, Decimal] = {}
-    for account, balance in account_balances(db):
+    for account, balance in account_balances(db, date_to=date_to):
         by_type[account.account_type] += balance
         by_code[account.code] = balance
-    net_income = by_type[AccountType.REVENUE.value] - by_type[AccountType.EXPENSE.value]
+
+    if period and date_from and date_to:
+        period_totals = ledger_totals(db, date_from=date_from, date_to=date_to)
+        revenue = expenses = ZERO
+        for account in db.scalars(select(Account)):
+            debit, credit = period_totals.get(account.id, (ZERO, ZERO))
+            if account.account_type == AccountType.REVENUE.value:
+                revenue += credit - debit
+            elif account.account_type == AccountType.EXPENSE.value:
+                expenses += debit - credit
+        net_income = revenue - expenses
+    else:
+        revenue = by_type[AccountType.REVENUE.value]
+        expenses = by_type[AccountType.EXPENSE.value]
+        net_income = revenue - expenses
+
+    cumulative_income = by_type[AccountType.REVENUE.value] - by_type[AccountType.EXPENSE.value]
     balanced = by_type[AccountType.ASSET.value] == (
-        by_type[AccountType.LIABILITY.value] + by_type[AccountType.EQUITY.value] + net_income
+        by_type[AccountType.LIABILITY.value] + by_type[AccountType.EQUITY.value] + cumulative_income
     )
     return {
+        "period": period or clock.today().strftime("%Y-%m"),
         "cash": fmt(by_code.get(ACC_CASH, ZERO)),
         "accounts_receivable": fmt(by_code.get(ACC_AR, ZERO)),
-        "total_revenue": fmt(by_type[AccountType.REVENUE.value]),
-        "total_expenses": fmt(by_type[AccountType.EXPENSE.value]),
+        "total_revenue": fmt(revenue),
+        "total_expenses": fmt(expenses),
         "net_income": fmt(net_income),
         "overdue_invoices": count_overdue(db),
         "balance_sheet_balanced": balanced,
-        "monthly": monthly_performance(db),
+        "monthly": monthly_performance(db, end_period=period),
     }
