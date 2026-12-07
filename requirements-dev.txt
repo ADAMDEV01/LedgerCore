@@ -2,7 +2,7 @@
 pytest==9.2.0
 pytest-cov==7.1.0
 httpx==0.28.1
-hypothesis==6.170.17
+hypothesis==6.170.28
 ruff==0.17.6
 mypy==2.4.1
 playwright==1.65.2
